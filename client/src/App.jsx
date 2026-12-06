@@ -19,6 +19,7 @@ import OfflineBanner from './components/layout/OfflineBanner';
 import Today from './pages/Today';
 import Pomodoro from './pages/Pomodoro';
 import Courses from './pages/Courses';
+import Library from './pages/Library';
 import PageTransition from './components/layout/PageTransition';
 import { AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
@@ -56,6 +57,7 @@ const AppRoutes = () => {
         <Route path="timeline" element={<PageTransition><Timeline /></PageTransition>} />
         <Route path="pomodoro" element={<PageTransition><Pomodoro /></PageTransition>} />
         <Route path="courses" element={<PageTransition><Courses /></PageTransition>} />
+        <Route path="library" element={<PageTransition><Library /></PageTransition>} />
         <Route path="settings" element={<PageTransition><Settings /></PageTransition>} />
       </Route>
       <Route path="*" element={<NotFound />} />

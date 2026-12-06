@@ -25,6 +25,7 @@ app.use('/api/checkins', require('./routes/checkins'));
 app.use('/api/coding', require('./routes/coding'));
 app.use('/api/courses', require('./routes/courses'));
 app.use('/api/notes', require('./routes/notes'));
+app.use('/api/library', require('./routes/library'));
 
 app.get('/', (req, res) => res.json({ message: 'FX To-Do API running' }));
 
