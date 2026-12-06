@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { fetchStats } from '../api/stats';
+import { fetchStats, fetchConsistency } from '../api/stats';
 import TrendChart from '../components/dashboard/TrendChart';
 import PriorityChart from '../components/dashboard/PriorityChart';
 import CategoryChart from '../components/dashboard/CategoryChart';
+import ConsistencyGraph from '../components/dashboard/ConsistencyGraph';
 
 const StatCard = ({ icon, label, value, color, sub }) => (
   <div className="glass neon-border rounded-xl p-6 flex items-center gap-4">
@@ -19,11 +20,15 @@ const StatCard = ({ icon, label, value, color, sub }) => (
 const Dashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
+  const [consistency, setConsistency] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchStats()
-      .then(({ data }) => setStats(data))
+    Promise.all([fetchStats(), fetchConsistency(90)])
+      .then(([statsRes, consistencyRes]) => {
+        setStats(statsRes.data);
+        setConsistency(consistencyRes.data);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -89,6 +94,9 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
+          </div>
+          <div className="mt-4">
+            <ConsistencyGraph data={consistency} />
           </div>
         </>
       )}

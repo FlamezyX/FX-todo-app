@@ -74,4 +74,42 @@ const getStats = async (req, res) => {
   }
 };
 
-module.exports = { getStats };
+const getConsistency = async (req, res) => {
+  const days = parseInt(req.query.days) || 90;
+  try {
+    const [rows] = await pool.query(
+      `SELECT day, SUM(count) AS count FROM (
+        SELECT DATE(completed_at) AS day, COUNT(*) AS count
+          FROM habit_logs WHERE user_id = ? AND completed_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+          GROUP BY DATE(completed_at)
+        UNION ALL
+        SELECT DATE(created_at) AS day, COUNT(*) AS count
+          FROM tasks WHERE user_id = ? AND status = 'completed' AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+          GROUP BY DATE(created_at)
+        UNION ALL
+        SELECT DATE(started_at) AS day, COUNT(*) AS count
+          FROM study_sessions WHERE user_id = ? AND completed = 1 AND started_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+          GROUP BY DATE(started_at)
+      ) AS combined GROUP BY day ORDER BY day ASC`,
+      [req.user.id, days, req.user.id, days, req.user.id, days]
+    );
+
+    const map = {};
+    rows.forEach((r) => { map[r.day] = Number(r.count); });
+
+    const result = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      result.push({ date: key, count: map[key] || 0 });
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = { getStats, getConsistency };
