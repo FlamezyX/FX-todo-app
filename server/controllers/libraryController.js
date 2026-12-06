@@ -5,7 +5,7 @@ const { Readable } = require('stream');
 const uploadToCloudinary = (buffer, originalname) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder: 'fx-library', resource_type: 'raw', public_id: `${Date.now()}-${originalname}` },
+      { folder: 'fx-library', resource_type: 'raw', access_mode: 'public', public_id: `${Date.now()}-${originalname}` },
       (error, result) => { if (error) reject(error); else resolve(result); }
     );
     Readable.from(buffer).pipe(stream);
