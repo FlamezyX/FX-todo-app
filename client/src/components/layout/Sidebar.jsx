@@ -12,6 +12,7 @@ const navItems = [
   { to: '/goals', icon: '🎯', label: 'Goals', tour: 'goals' },
   { to: '/habits', icon: '🔁', label: 'Habits', tour: 'habits' },
   { to: '/pomodoro', icon: '⏱️', label: 'Pomodoro', tour: 'pomodoro' },
+  { to: '/courses', icon: '📖', label: 'Courses' },
   { to: '/gamification', icon: '🎮', label: 'Gamification', tour: 'gamification' },
   { to: '/timeline', icon: '🕒', label: 'Timeline' },
   { to: '/settings', icon: '⚙️', label: 'Settings', tour: 'settings' },
