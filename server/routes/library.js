@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { protect } = require('../middleware/auth');
+const protect = require('../middleware/auth');
 const { upload } = require('../config/cloudinary');
 const { uploadFile, getFiles, updateLastPage, deleteFile } = require('../controllers/libraryController');
 

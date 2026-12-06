@@ -1,17 +1,28 @@
 const pool = require('../config/db');
 const { cloudinary } = require('../config/cloudinary');
+const { Readable } = require('stream');
+
+const uploadToCloudinary = (buffer, originalname) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'fx-library', resource_type: 'raw', public_id: `${Date.now()}-${originalname}` },
+      (error, result) => { if (error) reject(error); else resolve(result); }
+    );
+    Readable.from(buffer).pipe(stream);
+  });
+};
 
 const uploadFile = async (req, res) => {
   try {
     const { title, course_id } = req.body;
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
 
-    const { path: cloudinary_url, filename: cloudinary_public_id, size } = req.file;
+    const result = await uploadToCloudinary(req.file.buffer, req.file.originalname);
 
     await pool.query(
       `INSERT INTO library_files (user_id, course_id, title, original_name, cloudinary_url, cloudinary_public_id, size_bytes)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [req.user.id, course_id || null, title || req.file.originalname, req.file.originalname, cloudinary_url, cloudinary_public_id, size || 0]
+      [req.user.id, course_id || null, title || req.file.originalname, req.file.originalname, result.secure_url, result.public_id, req.file.size || 0]
     );
     res.status(201).json({ message: 'File uploaded' });
   } catch (err) {
