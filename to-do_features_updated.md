@@ -142,7 +142,7 @@ Status key: **Built** (working in the code), **Partial** (exists but needs work)
 - Client: new **Courses** page and a sidebar entry in `Sidebar.jsx`
 - Deadlines appear on the **Today** page
 
-### 2.6 PDF Library
+### ✅ 2.6 PDF Library
 **What it does:** Upload PDFs, tag them by course or topic, search and filter, open them in the browser, and remember the last page you read.
 
 **Needed:**
@@ -153,7 +153,7 @@ Status key: **Built** (working in the code), **Partial** (exists but needs work)
 - Limits: restrict to PDF MIME type and set a max file size (for example 20 MB)
 - Client: new **Library** page with upload, list, and an in-browser viewer (an `<iframe>` or `<object>` tag)
 
-### 2.7 Notes per Course or File
+### ✅ 2.7 Notes per Course or File
 **What it does:** Short notes linked to a course or a library file.
 
 **Needed:**
