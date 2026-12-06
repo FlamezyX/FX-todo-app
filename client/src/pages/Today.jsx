@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { fetchTasks, updateTask } from '../api/tasks';
 import { fetchHabits, toggleHabitLog } from '../api/habits';
 import { fetchTodayCheckin, saveCheckin } from '../api/checkins';
+import { fetchCodingLogs, saveCodingLog } from '../api/coding';
 import { useToast } from '../context/ToastContext';
 
 const Today = () => {
@@ -11,6 +12,9 @@ const Today = () => {
   const [checkin, setCheckin] = useState({ priority_1: '', priority_2: '', priority_3: '', studied: false, worked_on_project: false, reached_out: false });
   const [checkinSaved, setCheckinSaved] = useState(false);
   const [checkinSaving, setCheckinSaving] = useState(false);
+  const [codingLog, setCodingLog] = useState({ hours: '', note: '' });
+  const [codingLogSaved, setCodingLogSaved] = useState(false);
+  const [codingLogSaving, setCodingLogSaving] = useState(false);
   const { toast } = useToast();
 
   const today = new Date();
@@ -61,6 +65,17 @@ const Today = () => {
     }
   };
 
+  useEffect(() => {
+    fetchCodingLogs(todayStr, todayStr)
+      .then(({ data }) => {
+        if (data.length) {
+          setCodingLog({ hours: data[0].hours, note: data[0].note || '' });
+          setCodingLogSaved(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handleSaveCheckin = async () => {
     setCheckinSaving(true);
     try {
@@ -71,6 +86,19 @@ const Today = () => {
       toast('Failed to save check-in', 'error');
     } finally {
       setCheckinSaving(false);
+    }
+  };
+
+  const handleSaveCodingLog = async () => {
+    setCodingLogSaving(true);
+    try {
+      await saveCodingLog(todayStr, codingLog);
+      setCodingLogSaved(true);
+      toast('Coding log saved! 💻', 'success');
+    } catch {
+      toast('Failed to save coding log', 'error');
+    } finally {
+      setCodingLogSaving(false);
     }
   };
 
@@ -130,6 +158,40 @@ const Today = () => {
           className="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-all disabled:opacity-50"
         >
           {checkinSaving ? 'Saving...' : checkinSaved ? 'Update Check-in' : 'Save Check-in'}
+        </button>
+      </div>
+
+      {/* Coding Log */}
+      <div className="glass neon-border rounded-xl p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-slate-300 font-semibold">💻 Coding Log</h3>
+          {codingLogSaved && <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full">✓ Saved</span>}
+        </div>
+        <div className="flex flex-col gap-3 mb-4">
+          <input
+            type="number"
+            min="0.5"
+            max="24"
+            step="0.5"
+            placeholder="Hours coded today (e.g. 2.5)"
+            value={codingLog.hours}
+            onChange={(e) => setCodingLog((prev) => ({ ...prev, hours: e.target.value }))}
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-violet-500 transition-colors"
+          />
+          <textarea
+            placeholder="What did you build or learn today?"
+            value={codingLog.note}
+            onChange={(e) => setCodingLog((prev) => ({ ...prev, note: e.target.value }))}
+            rows={3}
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-violet-500 transition-colors resize-none"
+          />
+        </div>
+        <button
+          onClick={handleSaveCodingLog}
+          disabled={codingLogSaving || !codingLog.hours}
+          className="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-all disabled:opacity-50"
+        >
+          {codingLogSaving ? 'Saving...' : codingLogSaved ? 'Update Log' : 'Save Log'}
         </button>
       </div>
 
