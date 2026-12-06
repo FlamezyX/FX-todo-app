@@ -1,15 +1,20 @@
 import { useState, useEffect } from 'react';
 import { fetchTasks, updateTask } from '../api/tasks';
 import { fetchHabits, toggleHabitLog } from '../api/habits';
+import { fetchTodayCheckin, saveCheckin } from '../api/checkins';
 import { useToast } from '../context/ToastContext';
 
 const Today = () => {
   const [tasks, setTasks] = useState([]);
   const [habits, setHabits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [checkin, setCheckin] = useState({ priority_1: '', priority_2: '', priority_3: '', studied: false, worked_on_project: false, reached_out: false });
+  const [checkinSaved, setCheckinSaved] = useState(false);
+  const [checkinSaving, setCheckinSaving] = useState(false);
   const { toast } = useToast();
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const greeting = () => {
     const h = new Date().getHours();
     if (h < 12) return 'Good morning';
@@ -18,15 +23,19 @@ const Today = () => {
   };
 
   useEffect(() => {
-    Promise.all([fetchTasks({ status: 'pending' }), fetchHabits()])
-      .then(([tasksRes, habitsRes]) => {
-        // Tasks due today or overdue
+    Promise.all([fetchTasks({ status: 'pending' }), fetchHabits(), fetchTodayCheckin()])
+      .then(([tasksRes, habitsRes, checkinRes]) => {
         const todayTasks = tasksRes.data.filter((t) => {
           if (!t.deadline) return false;
-          return t.deadline.slice(0, 10) <= today;
+          return t.deadline.slice(0, 10) <= todayStr;
         });
         setTasks(todayTasks);
         setHabits(habitsRes.data.filter((h) => h.frequency === 'daily'));
+        if (checkinRes.data.length) {
+          const c = checkinRes.data[0];
+          setCheckin({ priority_1: c.priority_1 || '', priority_2: c.priority_2 || '', priority_3: c.priority_3 || '', studied: !!c.studied, worked_on_project: !!c.worked_on_project, reached_out: !!c.reached_out });
+          setCheckinSaved(true);
+        }
       })
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -52,19 +61,76 @@ const Today = () => {
     }
   };
 
+  const handleSaveCheckin = async () => {
+    setCheckinSaving(true);
+    try {
+      await saveCheckin(checkin);
+      setCheckinSaved(true);
+      toast('Check-in saved! 🙌', 'success');
+    } catch {
+      toast('Failed to save check-in', 'error');
+    } finally {
+      setCheckinSaving(false);
+    }
+  };
+
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
   const completedHabits = habits.filter((h) => h.completedToday).length;
   const totalItems = tasks.length + habits.length;
   const completedItems = completedTasks + completedHabits;
   const overallProgress = totalItems ? Math.round((completedItems / totalItems) * 100) : 0;
 
-  const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <div>
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-slate-100">{greeting()} <span className="neon-text">📅</span></h2>
         <p className="text-slate-500 text-sm mt-1">{dateStr}</p>
+      </div>
+
+      {/* Daily Check-in */}
+      <div className="glass neon-border rounded-xl p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-slate-300 font-semibold">🌅 Daily Check-in</h3>
+          {checkinSaved && <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full">✓ Saved</span>}
+        </div>
+        <div className="flex flex-col gap-3 mb-4">
+          {['priority_1', 'priority_2', 'priority_3'].map((key, i) => (
+            <input
+              key={key}
+              type="text"
+              placeholder={`Priority ${i + 1} for today...`}
+              value={checkin[key]}
+              onChange={(e) => setCheckin((prev) => ({ ...prev, [key]: e.target.value }))}
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-violet-500 transition-colors"
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3 mb-4">
+          {[
+            { key: 'studied', label: '📚 Studied' },
+            { key: 'worked_on_project', label: '💻 Worked on a project' },
+            { key: 'reached_out', label: '🤝 Reached out to someone' },
+          ].map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setCheckin((prev) => ({ ...prev, [key]: !prev[key] }))}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                checkin[key] ? 'bg-violet-600 text-white' : 'bg-white/5 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={handleSaveCheckin}
+          disabled={checkinSaving}
+          className="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-all disabled:opacity-50"
+        >
+          {checkinSaving ? 'Saving...' : checkinSaved ? 'Update Check-in' : 'Save Check-in'}
+        </button>
       </div>
 
       {/* Overall progress */}
@@ -102,7 +168,7 @@ const Today = () => {
             ) : (
               <div className="flex flex-col gap-3">
                 {tasks.map((task) => {
-                  const isOverdue = task.deadline.slice(0, 10) < today;
+                  const isOverdue = task.deadline.slice(0, 10) < todayStr;
                   return (
                     <div key={task.id} className={`glass rounded-xl p-4 border transition-all ${isOverdue ? 'border-red-500/30' : 'border-white/8'}`}>
                       <div className="flex items-start gap-3">

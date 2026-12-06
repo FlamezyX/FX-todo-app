@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS daily_checkins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  date DATE NOT NULL,
+  priority_1 VARCHAR(255) DEFAULT NULL,
+  priority_2 VARCHAR(255) DEFAULT NULL,
+  priority_3 VARCHAR(255) DEFAULT NULL,
+  studied BOOLEAN DEFAULT FALSE,
+  worked_on_project BOOLEAN DEFAULT FALSE,
+  reached_out BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY unique_checkin (user_id, date),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

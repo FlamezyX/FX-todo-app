@@ -21,6 +21,7 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api', require('./routes/search'));
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/sessions', require('./routes/sessions'));
+app.use('/api/checkins', require('./routes/checkins'));
 
 app.get('/', (req, res) => res.json({ message: 'FX To-Do API running' }));
 
