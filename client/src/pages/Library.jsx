@@ -117,11 +117,19 @@ const Library = () => {
             <>
               <div className="glass neon-border rounded-xl overflow-hidden" style={{ height: '60vh' }}>
                 <iframe
-                  src={`${selected.cloudinary_url}#page=${selected.last_page}`}
+                  src={`https://docs.google.com/viewer?url=${encodeURIComponent(selected.cloudinary_url)}&embedded=true`}
                   title={selected.title}
                   className="w-full h-full"
                 />
               </div>
+              <a
+                href={selected.cloudinary_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-xs text-violet-400 hover:text-violet-300 transition-colors"
+              >
+                ↗ Open directly if viewer doesn't load
+              </a>
 
               {/* Notes */}
               <div className="glass neon-border rounded-xl p-4 space-y-3">
